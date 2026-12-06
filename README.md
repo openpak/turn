@@ -28,3 +28,16 @@ Copy `deploy/turnserver.conf.example`, set the secret and public address, and mo
 - [Protocol](docs/protocol.md)
 - [Deploy](docs/deploy.md)
 - [Provenance](docs/provenance.md)
+
+## Local testing and contributing
+
+Run the clean-checkout check without owner credentials or production access:
+
+```sh
+docker build -t openpak-turn-local .
+```
+
+Builds the patched coturn relay image locally; provide throwaway `NPLN_TURN_SECRET` for staging tests.
+
+- **Quickstart & starter tasks:** [Repository quickstarts](https://docs.openpak.org/contributors/quickstarts/) · [Contributor backlog](https://docs.openpak.org/contributors/backlog/) · [Ports](https://docs.openpak.org/contributors/ports/)
+- **Owner & triage:** `core` team · [Issues](https://github.com/openpak/turn/issues) · [CONTRIBUTING.md](https://github.com/openpak/.github/blob/main/CONTRIBUTING.md) · [SECURITY.md](https://github.com/openpak/.github/blob/main/SECURITY.md)
