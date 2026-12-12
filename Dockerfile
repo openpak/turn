@@ -15,9 +15,9 @@
 #
 # Pinned to the coturn commit the box ran from 2026-09-05 so a rebuild changes only these patches.
 # Builds from source, so it is arch-neutral (arm64 on OCI Ampere works as-is).
-FROM debian:bookworm-slim AS build
+FROM alpine:3.24 AS build
 ARG COTURN_COMMIT=176ce42f56e95942f1fa6500987fe099e093e59a
-RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates build-essential pkg-config libssl-dev libevent-dev && rm -rf /var/lib/apt/lists/*
+RUN apk add --no-cache git ca-certificates build-base linux-headers pkgconf openssl-dev libevent-dev bash
 RUN git init -q /src && cd /src && git fetch -q --depth 1 https://github.com/coturn/coturn.git "$COTURN_COMMIT" && git checkout -q FETCH_HEAD
 RUN sed -i 's|^    if (!transport) {$|    if (!transport) { transport = 17; } if (0) {|' /src/src/server/ns_turn_server.c \
  && grep -n 'transport = 17' /src/src/server/ns_turn_server.c \
@@ -25,9 +25,17 @@ RUN sed -i 's|^    if (!transport) {$|    if (!transport) { transport = 17; } if
  && ! grep -n 'stun_attr_get_next_covered_str(' /src/src/server/ns_turn_server.c \
  && grep -c 'stun_attr_get_first_covered_by_type_str(' /src/src/server/ns_turn_server.c \
  && cd /src && ./configure --prefix=/usr/local >/dev/null && make -j"$(nproc)" >/dev/null && make install >/dev/null
-FROM debian:bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends libssl3 libevent-2.1-7 libevent-core-2.1-7 libevent-extra-2.1-7 libevent-openssl-2.1-7 libevent-pthreads-2.1-7 && rm -rf /var/lib/apt/lists/*
+# Keep the APK inventory and only the libraries required at runtime.
+FROM alpine:3.24 AS runtime
+RUN apk --root /runtime --initdb --no-cache --keys-dir /etc/apk/keys \
+    --repositories-file /etc/apk/repositories add --no-scripts alpine-release ca-certificates-bundle libevent libssl3 libcrypto3 \
+ && mkdir -p /runtime/tmp && chmod 1777 /runtime/tmp
+
+FROM scratch
+COPY --from=runtime /runtime/ /
 COPY --from=build /usr/local/bin/turnserver /usr/local/bin/turnserver
 COPY --from=build /usr/local/lib/ /usr/local/lib/
+COPY --from=build /src/LICENSE /usr/share/licenses/coturn/LICENSE
 ENV LD_LIBRARY_PATH=/usr/local/lib
+USER 65532:65532
 ENTRYPOINT ["/usr/local/bin/turnserver"]
