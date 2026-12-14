@@ -15,7 +15,7 @@
 #
 # Pinned to the coturn commit the box ran from 2026-09-05 so a rebuild changes only these patches.
 # Builds from source, so it is arch-neutral (arm64 on OCI Ampere works as-is).
-FROM alpine:3.24 AS build
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS build
 ARG COTURN_COMMIT=176ce42f56e95942f1fa6500987fe099e093e59a
 RUN apk add --no-cache git ca-certificates build-base linux-headers pkgconf openssl-dev libevent-dev bash
 RUN git init -q /src && cd /src && git fetch -q --depth 1 https://github.com/coturn/coturn.git "$COTURN_COMMIT" && git checkout -q FETCH_HEAD
@@ -26,7 +26,7 @@ RUN sed -i 's|^    if (!transport) {$|    if (!transport) { transport = 17; } if
  && grep -c 'stun_attr_get_first_covered_by_type_str(' /src/src/server/ns_turn_server.c \
  && cd /src && ./configure --prefix=/usr/local >/dev/null && make -j"$(nproc)" >/dev/null && make install >/dev/null
 # Keep the APK inventory and only the libraries required at runtime.
-FROM alpine:3.24 AS runtime
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS runtime
 RUN apk --root /runtime --initdb --no-cache --keys-dir /etc/apk/keys \
     --repositories-file /etc/apk/repositories add --no-scripts alpine-release ca-certificates-bundle libevent libssl3 libcrypto3 \
  && mkdir -p /runtime/tmp && chmod 1777 /runtime/tmp
